@@ -10,9 +10,13 @@ namespace Mantle\Database\Model;
 use Mantle\Contracts\Database\Core_Object;
 use Mantle\Contracts\Database\Model_Meta;
 use Mantle\Contracts\Database\Updatable;
+use Mantle\Database\Attributes\Alias;
+use Mantle\Database\Attributes\Guarded;
+use Mantle\Database\Attributes\ModelRoute;
 use Mantle\Database\Attributes\QueryBuilder;
 use Mantle\Database\Query\Term_Query_Builder;
 use Mantle\Support\Helpers;
+use Mantle\Support\Reflector;
 use WP_Term;
 
 use function Mantle\Support\Helpers\stringable;
@@ -43,6 +47,8 @@ use function Mantle\Support\Helpers\stringable;
  * @method static \Mantle\Database\Query\Term_Query_Builder<static> or_where_raw( array<string, string>|string $column, ?string $operator = null, mixed $value = null, string $boolean = 'AND' )
  */
 #[QueryBuilder( Term_Query_Builder::class )]
+#[Guarded( [ 'term_id' ] )]
+#[Alias( 'id', 'term_id' )]
 class Term extends Model implements Core_Object, Model_Meta, Updatable {
 	/** @use Concerns\Has_Relationships<static> */
 	use Concerns\Has_Relationships;
@@ -51,27 +57,7 @@ class Term extends Model implements Core_Object, Model_Meta, Updatable {
 	use Meta\Term_Meta;
 
 	/**
-	 * Attributes for the model from the object
-	 *
-	 * @var array<string, string>
-	 */
-	protected static $aliases = [
-		'id' => 'term_id',
-	];
-
-	/**
-	 * Attributes that are guarded.
-	 *
-	 * @var array<string>
-	 */
-	protected $guarded_attributes = [
-		'term_id',
-	];
-
-	/**
-	 * Object type for the model when registering the taxonomy.
-	 *
-	 * Used to associate a taxonomy with another object (post type).
+	 * @internal
 	 *
 	 * @var string[]
 	 */
@@ -298,6 +284,12 @@ PHP
 	 */
 	#[\Override]
 	public static function get_route(): ?string {
+		$attribute = Reflector::class_attribute( static::class, ModelRoute::class );
+
+		if ( $attribute ) {
+			return $attribute->route;
+		}
+
 		$route_structure = static::get_archive_route() . '/{' . static::get_object_name() . '}/';
 
 		/**
